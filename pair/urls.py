@@ -1,46 +1,19 @@
-"""r URL Configuration
+"""
+URL Configuration
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/2.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Apart from the admin, the API and the login pages everything is served by the
+single page app.
 """
 from django.contrib import admin
 from django.urls import path, include, re_path
-from django.conf import settings
 
 from pair import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.home),
-    path('tournament', views.home),
-    path('tournament/<slug:slug>/', views.home),
-    re_path('^tournament/.*', views.home),
-    
+    path('accounts/', include('django.contrib.auth.urls')),
     path('api/', include('api.urls')),
-    
-    path('start/', views.start),
-    path('import/', views.import_tsh),
-    path('start/<slug:slug>/', views.start),
+
+    path('', views.home, name='home'),
+    re_path(r'^(?:tournament|new|import)(?:/.*)?$', views.home),
 ]
-
-
-
-if settings.DEBUG:
-    import debug_toolbar
-    urlpatterns = [
-        path('__debug__/', include(debug_toolbar.urls)),
-
-        # For django versions before 2.0:
-        # url(r'^__debug__/', include(debug_toolbar.urls)),
-
-    ] + urlpatterns 

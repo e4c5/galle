@@ -1,44 +1,51 @@
-import time
+import datetime
+import re
+
 from pair.models import Player
+
+# country code, name, games played, rating
+LINE_RE = re.compile(r'^(?P<name>.*?\S)\s+(?P<games>\d+)\s+(?P<rating>\d+)\b')
+
 
 def old_rating(fname):
     '''
     Process the contents of an RT2 file.
 
     The RT2 file contains the ratings used by the tournament director at the start
-    of a tournament.
+    of a tournament. The first line is a header that ends with the date of
+    the list as YYYYMMDD, it is followed by one line per player: the country
+    in columns 6-8, then from column 10 the name, the number of games and the
+    rating.
 
-    These files are processed and there data are stored in the RT2 table for 
-    calculations
+    The national rating of the players is updated, unless what we have is
+    more recent than the file. Returns the number of players updated.
     '''
-
+    updated = 0
     with open(fname) as f:
-        line = f.readline();
-        parts = line.split()
-        print(fname, parts[-1]) 
-        dt = time.strptime(parts[-1],'%Y%m%d')
-        start_date = time.strftime('%Y-%m-%d', dt)
-       
-        
-        for line in f:
-            try :
-                name = line[9:30].strip()
-                games = int(line[30:34].strip())
-            except:
-                name = line[9:31].strip()
-                games = line[31:34].strip()
+        header = f.readline().split()
+        if not header:
+            raise ValueError('{0} is empty'.format(fname))
+        try:
+            list_date = datetime.datetime.strptime(header[-1], '%Y%m%d').date()
+        except ValueError:
+            raise ValueError('{0} does not start with a dated header'.format(fname))
 
-            if name:
-                country = line[5:8].strip()
-                player, created = Player.get_by_name(name, country = country)
-                
-                try:
-                    last = player.tournament_set.order_by('-start_date')[0]
-                    if last.start_date > start_date:
-                        continue
-                    
-                except IndexError:
-                    pass
-                
-                player.national_rating = line[4].strip()
-                player.games = line[34:39].strip()
+        for line in f:
+            match = LINE_RE.match(line[9:].rstrip())
+            if not match:
+                continue
+
+            country = line[5:8].strip() or 'SL'
+            player, _ = Player.get_by_name(match.group('name'), country=country)
+            if player is None:
+                continue
+            if player.last_national and player.last_national > list_date:
+                continue
+
+            player.national_rating = int(match.group('rating'))
+            player.national_games = int(match.group('games'))
+            player.last_national = list_date
+            player.save()
+            updated += 1
+
+    return updated

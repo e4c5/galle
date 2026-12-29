@@ -1,0 +1,18 @@
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  min-width: 20rem;
+}
+
+.suggestion-active {
+  background-color: #f1f1f1;
+}
+
+.score-input {
+  max-width: 7rem;
+}
+
+tr.withdrawn td,
+tr.withdrawn a {
+  color: var(--bs-secondary-color);
+}
