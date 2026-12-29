@@ -153,12 +153,28 @@ class SwissAlgorithmTests(SimpleTestCase):
                         bye.wins += 1
                         bye.spread += BYE_SPREAD
 
-    def test_out_of_budget_still_pairs_everyone(self):
+    def test_transposition_inside_the_group_beats_floating_down(self):
+        '''
+        Six players on three wins, two on one. Top half v bottom half gives
+        P03 v P06, who have met. Pairing from the top down would send P03 and
+        P06 down to the tail-enders; exchanging opponents inside the group
+        keeps everybody on their own score.
+        '''
+        entrants = fake_entrants(8, wins=[3, 3, 3, 3, 3, 3, 1, 1])
+        record([(entrants[2], entrants[5])])
+        pairs, _ = swiss.swiss_pairs(entrants)
+        self.assertTrue(all(one.wins == two.wins for one, two in pairs), names(pairs))
+        self.assertIn(('P07', 'P08'), names(pairs))
+        self.assertNotIn(('P03', 'P06'), names(pairs))
+
+    def test_windowed_search_falls_back_to_the_whole_field(self):
+        ''' Everybody has met everybody nearby: opponents must come from far away '''
         entrants = fake_entrants(20)
-        record([(entrants[i], entrants[i + 10]) for i in range(10)])
-        pairs, bye = swiss.swiss_pairs(entrants, max_nodes=3)
+        record([(one, two) for i, one in enumerate(entrants) for two in entrants[i + 1:i + 6]])
+        pairs, bye = swiss.swiss_pairs(entrants, window=4)
         seen = sorted(e.id for pair in pairs for e in pair)
         self.assertEqual(seen, list(range(1, 21)))
+        self.assertTrue(all(one.met(two) == 0 for one, two in pairs))
 
     def test_large_field_is_fast(self):
         rng = random.Random(7)

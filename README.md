@@ -16,6 +16,7 @@ later.
 
      python manage.py migrate
      python manage.py seed_demo      # optional: user admin/admin and a dozen players
+     python manage.py simulate       # optional: a finished 50 player, 24 round tournament to look at
      python manage.py runserver
 
 `python manage.py createsuperuser` creates a real account. Anybody can look,
@@ -44,6 +45,13 @@ happens when the round cannot be paired otherwise.
 ### Tests
 
      python manage.py test
+
+`pair/tests/test_simulation.py` plays a whole tournament through the API: 50
+players, 12 rounds of Swiss, 8 of Swiss with one repeat and 4 of king of the
+hill, with a spread cap, a withdrawal (and so a bye) and scores that are
+entered wrongly and corrected. `python manage.py simulate` runs the same thing
+against the real database (`--players`, `--swiss`, `--repeat-swiss`, `--koth`,
+`--seed`).
 
 ### Other commands
 
