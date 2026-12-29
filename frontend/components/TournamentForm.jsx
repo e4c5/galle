@@ -133,6 +133,9 @@ export default function TournamentForm({ tournament, submitLabel, onSubmit, erro
               <th scope="col">Round</th>
               <th scope="col">Pairing system</th>
               <th scope="col">Spread cap</th>
+              <th scope="col" title="How many times two players may meet again (Swiss only)">
+                Repeats
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -164,6 +167,21 @@ export default function TournamentForm({ tournament, submitLabel, onSubmit, erro
                       changeRound(i, {
                         spread_cap: e.target.value === '' ? null : Number(e.target.value),
                       })
+                    }
+                  />
+                </td>
+                <td>
+                  <input
+                    className="form-control"
+                    type="number"
+                    min="0"
+                    max="20"
+                    aria-label={`Round ${i + 1} repeats`}
+                    title="How many times two players may meet again. 0 means no rematches."
+                    disabled={round.pairing_system !== 'SWISS'}
+                    value={round.repeats ?? 0}
+                    onChange={(e) =>
+                      changeRound(i, { repeats: Math.max(0, Math.trunc(Number(e.target.value)) || 0) })
                     }
                   />
                 </td>

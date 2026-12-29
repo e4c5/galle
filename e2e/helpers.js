@@ -8,7 +8,7 @@ export async function login(page, next = '/') {
   await expect(page.getByTestId('username')).toHaveText('admin');
 }
 
-export async function createTournament(page, name, rounds, caps = {}) {
+export async function createTournament(page, name, rounds, caps = {}, repeats = {}) {
   await page.goto('/new/');
   await expect(page.getByRole('heading', { name: 'Create new tournament' })).toBeVisible();
   await page.getByLabel('Tournament name').fill(name);
@@ -16,6 +16,9 @@ export async function createTournament(page, name, rounds, caps = {}) {
   await page.getByLabel('Number of rounds').fill(String(rounds));
   for (const [round, cap] of Object.entries(caps)) {
     await page.getByLabel(`Round ${round} spread cap`).fill(String(cap));
+  }
+  for (const [round, count] of Object.entries(repeats)) {
+    await page.getByLabel(`Round ${round} repeats`).fill(String(count));
   }
   await page.getByRole('button', { name: 'Create tournament' }).click();
   await expect(page).toHaveURL(/\/tournament\/[^/]+\/players\/?$/);

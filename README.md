@@ -31,6 +31,16 @@ Settings come from the environment:
 | `GALLE_DB_PATH` | the sqlite database file | `db.sqlite3` |
 | `GALLE_CSRF_TRUSTED_ORIGINS` | comma separated origins, when behind a proxy | none |
 
+### Swiss with repeats
+
+FIDE Swiss never pairs two players twice. Scrabble tournaments usually allow
+it, so that the leaders keep meeting in the late rounds. Every Swiss round has
+a `repeats` setting (the "Repeats" column of the settings form, the fifth
+field of a TSH `autopair` line): how many times two players may already have
+met and still be paired. `0`, the default, means no rematches. Within the
+limit a rematch is as good as a fresh opponent; beyond it a rematch only
+happens when the round cannot be paired otherwise.
+
 ### Tests
 
      python manage.py test

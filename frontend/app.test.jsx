@@ -355,6 +355,11 @@ describe('tournament form', () => {
     await user.type(rounds, '2');
     expect(screen.queryByLabelText('Round 3 pairing system')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Round 1 pairing system')).toHaveValue('ROUND_ROBIN');
+    // repeats only make sense for Swiss rounds
+    expect(screen.getByLabelText('Round 1 repeats')).toBeDisabled();
+    const repeats = screen.getByLabelText('Round 2 repeats');
+    await user.clear(repeats);
+    await user.type(repeats, '2');
     await user.click(screen.getByLabelText('Rated'));
     await user.click(screen.getByRole('button', { name: 'Create tournament' }));
 
@@ -367,7 +372,7 @@ describe('tournament form', () => {
         rated: true,
         rounds: [
           { round_no: 1, pairing_system: 'ROUND_ROBIN', spread_cap: 150, repeats: 0, based_on: 0 },
-          { round_no: 2, pairing_system: 'SWISS', spread_cap: null, repeats: 0, based_on: 1 },
+          { round_no: 2, pairing_system: 'SWISS', spread_cap: null, repeats: 2, based_on: 1 },
         ],
       },
     ]);
