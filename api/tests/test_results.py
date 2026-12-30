@@ -98,12 +98,11 @@ class PairApiTests(ApiTestCase):
         self.assertIn('Manual', response.data['detail'])
 
     def test_every_system(self):
+        players = self.create_players(5)
         for system in ('SWISS', 'ROUND_ROBIN', 'KOTH', 'RANDOM'):
             tournament = self.create_tournament(
                 name=system, rounds=[{'round_no': 1, 'pairing_system': system},
                                      {'round_no': 2, 'pairing_system': system}])
-            if system == 'SWISS':
-                players = self.create_players(5)
             self.register(tournament, players)
             for round_no in (1, 2):
                 response = self.client.post('/api/{0}/pair/'.format(tournament['id']), {}, 'json')

@@ -1,10 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
-import fs from 'node:fs';
 
 const PORT = process.env.E2E_PORT || 8765;
-// Use a pre-installed Chromium when one is provided (CI images, sandboxes).
-const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH
-  || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+// Set PLAYWRIGHT_CHROMIUM_PATH to use a Chromium that is already installed
+// instead of the one `npx playwright install` downloads.
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
 
 export default defineConfig({
   testDir: 'e2e',

@@ -95,3 +95,30 @@ class UploadTests(ApiTestCase):
     def test_anonymous(self):
         self.assertEqual(self.upload(client=self.anon).status_code, 403)
         self.assertEqual(self.counts(), (0, 0, 0, 0))
+
+    def test_wrong_files_get_a_clear_message(self):
+        ''' The files are recognised by what is in them, not by their names '''
+        config = test_tsh.read(test_tsh.CONFIG_FILE).encode()
+        data = test_tsh.read(test_tsh.AT_FILE).encode()
+        before = self.counts()
+
+        swapped = self.upload(config=data, data=config)
+        self.assertEqual(swapped.status_code, 400)
+        self.assertIn('event name', swapped.data['error'])
+
+        twice = self.upload(config=config, data=config)
+        self.assertEqual(twice.status_code, 400)
+        self.assertIn('does not contain any players', twice.data['error'])
+        self.assertEqual(self.counts(), before)
+
+        # a second division of TSH is b.t, c.t ...: any name will do
+        renamed = self.upload(config_name='my-event.tsh', data_name='b.t')
+        self.assertEqual(renamed.status_code, 200)
+
+    def test_date_that_is_not_understood(self):
+        config = test_tsh.read(test_tsh.CONFIG_FILE).replace('"May 25, 2019"', '"some day soon"').encode()
+        before = self.counts()
+        response = self.upload(config=config)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('some day soon', response.data['error'])
+        self.assertEqual(self.counts(), before)

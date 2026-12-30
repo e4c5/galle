@@ -52,9 +52,11 @@ class RoundRobin(object):
     def __init__(self, tournament):
         self.tournament = tournament
 
+    @transaction.atomic
     def pair_round(self, round_no):
         ''' Creates the results rows for one round and returns them '''
-        rnd = self.tournament.rounds.get(round_no=round_no)
+        # the lock keeps two requests from pairing the same round at once
+        rnd = self.tournament.rounds.select_for_update().get(round_no=round_no)
         if RoundResult.objects.filter(game=rnd).exists():
             raise PairingError('Round {0} has already been paired'.format(round_no))
         entrants = build_entrants(self.tournament)

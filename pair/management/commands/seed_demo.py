@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
@@ -20,13 +21,26 @@ PLAYERS = [
 
 
 class Command(BaseCommand):
-    help = 'Creates a demo administrator (admin/admin) and a dozen players. Safe to run again.'
+    help = 'Creates a dozen demo players and, in debug mode, the administrator admin/admin. Safe to run again.'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--admin-password',
+                            help='password for the admin user; without it the user is only '
+                                 'created in debug mode, with the password "admin"')
 
     def handle(self, *args, **options):
         User = get_user_model()
+        password = options.get('admin_password')
         if not User.objects.filter(username='admin').exists():
-            User.objects.create_superuser('admin', 'admin@example.com', 'admin')
-            self.stdout.write('Created the superuser admin (password: admin)')
+            if password:
+                User.objects.create_superuser('admin', 'admin@example.com', password)
+                self.stdout.write('Created the superuser admin')
+            elif settings.DEBUG:
+                User.objects.create_superuser('admin', 'admin@example.com', 'admin')
+                self.stdout.write('Created the superuser admin (password: admin)')
+            else:
+                # a well known login must never appear on a real site by accident
+                self.stdout.write('No admin user created: debug is off and no --admin-password given')
 
         created = 0
         for name, rating in PLAYERS:

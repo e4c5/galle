@@ -48,9 +48,19 @@ class SettingsTests(SimpleTestCase):
         return subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR, env=environ,
                               capture_output=True, text=True)
 
-    def test_defaults(self):
+    def test_debug_is_off_by_default(self):
+        ''' A deployment that sets nothing but the key must not run in debug mode '''
         import json
-        debug, key, hosts, db = json.loads(self.settings_with().stdout)
+        debug, key, hosts, db = json.loads(self.settings_with(GALLE_SECRET_KEY='s3cret').stdout)
+        self.assertFalse(debug)
+        # and with nothing at all it refuses to start rather than use a known key
+        result = self.settings_with()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('GALLE_SECRET_KEY', result.stderr)
+
+    def test_development_defaults(self):
+        import json
+        debug, key, hosts, db = json.loads(self.settings_with(GALLE_DEBUG='1').stdout)
         self.assertTrue(debug)
         self.assertTrue(key)
         self.assertEqual(hosts, [])

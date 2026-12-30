@@ -53,6 +53,9 @@ def recompute_standings(apps):
             key=lambda p: (-(p.wins or 0), -(p.spread or 0), -(p.old_rating or 0), p.seed or 0, p.id))
         for position, participant in enumerate(ranked, start=1):
             participant.position = position
+        for participant in participants:
+            if participant.player.slug == 'bye':
+                participant.position = None  # the bye is not in the standings
         Participant.objects.bulk_update(participants, ['games', 'wins', 'spread', 'position'])
 
 

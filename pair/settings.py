@@ -29,7 +29,8 @@ def env_list(name):
     return [item.strip() for item in os.environ.get(name, '').split(',') if item.strip()]
 
 
-DEBUG = env_bool('GALLE_DEBUG', True)
+# Off unless asked for: a deployment that forgets the variable must not run in debug mode.
+DEBUG = env_bool('GALLE_DEBUG', False)
 
 SECRET_KEY = os.environ.get('GALLE_SECRET_KEY')
 if not SECRET_KEY:

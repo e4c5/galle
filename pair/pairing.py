@@ -172,7 +172,8 @@ def pair_round(tournament, round_no=None):
     if round_no is None:
         round_no = current + 1
 
-    rnd = tournament.rounds.filter(round_no=round_no).first()
+    # the lock keeps two requests from pairing the same round at once
+    rnd = tournament.rounds.select_for_update().filter(round_no=round_no).first()
     if rnd is None:
         raise PairingError('Round {0} has not been configured'.format(round_no))
     if RoundResult.objects.filter(game=rnd).exists():

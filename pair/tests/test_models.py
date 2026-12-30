@@ -264,13 +264,23 @@ class SeedDemoTests(TestCase):
 
     def test_idempotent(self):
         from django.contrib.auth import get_user_model
+        from django.test import override_settings
+        User = get_user_model()
+
+        # outside debug mode there is no well known login
         call_command('seed_demo', stdout=StringIO())
+        self.assertFalse(User.objects.filter(username='admin').exists())
+        call_command('seed_demo', admin_password='s3cret', stdout=StringIO())
+        self.assertTrue(User.objects.get(username='admin').check_password('s3cret'))
+        User.objects.all().delete()
+
+        with override_settings(DEBUG=True):
+            call_command('seed_demo', stdout=StringIO())
         players = Player.objects.count()
         self.assertGreaterEqual(players, 12)
         call_command('seed_demo', stdout=StringIO())
         self.assertEqual(Player.objects.count(), players)
 
-        User = get_user_model()
         admin = User.objects.get(username='admin')
         self.assertTrue(admin.is_superuser)
         self.assertTrue(admin.check_password('admin'))

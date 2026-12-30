@@ -14,8 +14,9 @@ later.
      . .venv/bin/activate
      pip install -r requirements.txt
 
+     export GALLE_DEBUG=1            # development only; production sets GALLE_SECRET_KEY instead
      python manage.py migrate
-     python manage.py seed_demo      # optional: user admin/admin and a dozen players
+     python manage.py seed_demo      # optional: a dozen players, and with GALLE_DEBUG=1 the user admin/admin
      python manage.py simulate       # optional: a finished 50 player, 24 round tournament to look at
      python manage.py runserver
 
@@ -26,8 +27,8 @@ Settings come from the environment:
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `GALLE_DEBUG` | `1` or `0` | `1` |
-| `GALLE_SECRET_KEY` | the Django secret key, required when debug is off | a development key |
+| `GALLE_DEBUG` | `1` or `0`; set it to `1` for development | `0` |
+| `GALLE_SECRET_KEY` | the Django secret key, required when debug is off | a development key when debug is on |
 | `GALLE_ALLOWED_HOSTS` | comma separated host names | local addresses |
 | `GALLE_DB_PATH` | the sqlite database file | `db.sqlite3` |
 | `GALLE_CSRF_TRUSTED_ORIGINS` | comma separated origins, when behind a proxy | none |
@@ -93,7 +94,7 @@ it before running Django:
 
 ### End-to-end tests
 
-     npx playwright install chromium   # once
+     npx playwright install chromium   # once; or set PLAYWRIGHT_CHROMIUM_PATH to an installed Chromium
      npm run e2e
 
 This builds the bundle, starts Django on a throwaway database (port 8765, via

@@ -288,6 +288,31 @@ describe('players', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
   });
 
+  it('shows why the server refused a player', async () => {
+    const user = userEvent.setup();
+    let reply = [400, { player_id: ['Player does not exist'] }];
+    stubApi({
+      'GET /api/me/': ME,
+      'GET /api/galle-open/': TOURNAMENT,
+      'GET /api/7/participant/': [],
+      'GET /api/player/search/?q=smi': [
+        { id: 300, full_name: 'Zoe Smith', national_rating: null, wespa_rating: 1234 },
+      ],
+      'POST /api/7/participant/': () => reply,
+    });
+    renderApp('/tournament/galle-open/players');
+    const box = await screen.findByLabelText('Add player');
+    await user.type(box, 'smi');
+    await user.click(await screen.findByRole('option', { name: /Zoe Smith/ }));
+    expect(await screen.findByText(/Player does not exist/)).toBeInTheDocument();
+    expect(screen.queryByText('Already added')).not.toBeInTheDocument();
+
+    // somebody else registered her in the meantime
+    reply = [400, { player_id: ['The player is already registered'] }];
+    await user.click(await screen.findByRole('option', { name: /Zoe Smith/ }));
+    expect(await screen.findByText('Already added')).toBeInTheDocument();
+  });
+
   it('searches, adds a player and reports duplicates', async () => {
     const user = userEvent.setup();
     const list = [participant(10, 'Alice Smith', 1)];
