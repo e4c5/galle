@@ -230,7 +230,11 @@ def process_config_tsh(data):
         raise TSHImportError('The configuration does not have an event name')
 
     start_date = config['start_date'] or datetime.date.today().isoformat()
-    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', start_date):
+    try:
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', start_date):
+            raise ValueError(start_date)
+        datetime.date.fromisoformat(start_date)
+    except ValueError:
         raise TSHImportError(
             'The event date "{0}" is not understood, write it like "May 25, 2019"'.format(start_date))
 

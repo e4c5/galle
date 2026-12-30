@@ -311,6 +311,11 @@ describe('players', () => {
     reply = [400, { player_id: ['The player is already registered'] }];
     await user.click(await screen.findByRole('option', { name: /Zoe Smith/ }));
     expect(await screen.findByText('Already added')).toBeInTheDocument();
+
+    // "already" alone does not make it a duplicate
+    reply = [400, { detail: 'The tournament is already finished' }];
+    await user.click(await screen.findByRole('option', { name: /Zoe Smith/ }));
+    expect(await screen.findByText('The tournament is already finished')).toBeInTheDocument();
   });
 
   it('searches, adds a player and reports duplicates', async () => {

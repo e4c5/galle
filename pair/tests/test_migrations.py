@@ -56,3 +56,38 @@ class PerGameSpreadMigrationTests(TransactionTestCase):
         ann, bob = Participant.objects.get(pk=ann.pk), Participant.objects.get(pk=bob.pk)
         self.assertEqual((ann.games, ann.wins, ann.spread, ann.position), (2, 1, 80, 1))
         self.assertEqual((bob.games, bob.wins, bob.spread, bob.position), (2, 1, -80, 2))
+
+
+class OneGameARoundMigrationTests(PerGameSpreadMigrationTests):
+    ''' 0013 removes results that were imported twice before forbidding them '''
+    before = [('pair', '0012_per_game_spread')]
+    after = [('pair', '0013_one_game_a_round')]
+
+    def test_spreads_and_standings(self):
+        apps = self.migrate(self.before)
+        Player = apps.get_model('pair', 'Player')
+        Tournament = apps.get_model('pair', 'Tournament')
+        TournamentRound = apps.get_model('pair', 'TournamentRound')
+        Participant = apps.get_model('pair', 'Participant')
+        RoundResult = apps.get_model('pair', 'RoundResult')
+
+        tournament = Tournament.objects.create(name='Twice', slug='twice', start_date='2019-05-25')
+        rnd = TournamentRound.objects.create(tournament=tournament, round_no=1, pairing_system='MANUAL')
+        # the totals count every game twice
+        ann, bob = [Participant.objects.create(
+            tournament=tournament, player=Player.objects.create(full_name=name, slug=name.lower()),
+            games=2, wins=wins, spread=spread, position=position)
+            for name, wins, spread, position in (('Ann', 2, 200, 1), ('Bob', 0, -200, 2))]
+        for _ in range(2):
+            RoundResult.objects.create(tournament=tournament, game=rnd, participant=ann, opponent=bob,
+                                       score_for=450, score_against=350, spread=100)
+            RoundResult.objects.create(tournament=tournament, game=rnd, participant=bob, opponent=ann,
+                                       score_for=350, score_against=450, spread=-100)
+
+        apps = self.migrate(self.after)
+        RoundResult = apps.get_model('pair', 'RoundResult')
+        Participant = apps.get_model('pair', 'Participant')
+        self.assertEqual(RoundResult.objects.count(), 2)
+        ann, bob = Participant.objects.get(pk=ann.pk), Participant.objects.get(pk=bob.pk)
+        self.assertEqual((ann.games, ann.wins, ann.spread), (1, 1, 100))
+        self.assertEqual((bob.games, bob.wins, bob.spread), (1, 0, -100))

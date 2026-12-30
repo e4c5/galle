@@ -187,7 +187,8 @@ export default function Players() {
     try {
       await api.post(url, { player_id: player.id });
     } catch (err) {
-      setError(/already/i.test(errorMessage(err)) ? 'Already added' : errorMessage(err));
+      const message = errorMessage(err);
+      setError(err.status === 400 && /already registered/i.test(message) ? 'Already added' : message);
       await reload();
       return false;
     }

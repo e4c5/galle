@@ -4,6 +4,7 @@ import time
 from collections import Counter
 from types import SimpleNamespace
 
+from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
 
 from pair import pairing, round_robin, swiss
@@ -393,6 +394,29 @@ class RoundRobinTournamentTests(PairingTestCase):
         self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), 30)
         for round_no in range(1, 6):
             self.assert_round_is_sound(tournament, round_no)
+
+    def test_database_refuses_a_second_pairing(self):
+        '''
+        Two requests that both get past the check: the constraint stops the
+        second, on any database, and it is reported as an ordinary refusal.
+        '''
+        from unittest import mock
+        tournament = make_tournament(4, 3)
+        pair_round(tournament)
+        rows = RoundResult.objects.filter(tournament=tournament).count()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            first = RoundResult.objects.filter(tournament=tournament).first()
+            RoundResult.objects.create(tournament=tournament, game=first.game,
+                                       participant=first.participant, opponent=first.opponent)
+
+        # the same through pair_round, with its own check blinded
+        with mock.patch.object(type(tournament), 'current_round', new=0), \
+                mock.patch('pair.pairing.RoundResult.objects.filter') as blind:
+            blind.return_value.exists.return_value = False
+            with self.assertRaises(PairingError) as raised:
+                pair_round(tournament, 1)
+        self.assertIn('already been paired', str(raised.exception))
+        self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), rows)
 
     def test_round_cannot_be_paired_twice(self):
         tournament = make_tournament(4, 3, system=TournamentRound.ROUND_ROBIN)

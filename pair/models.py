@@ -337,6 +337,11 @@ class RoundResult(models.Model):
 
     class Meta:
         ordering = ['game__round_no', 'id']
+        constraints = [
+            # a player has one game a round: this is what stops a round from
+            # being paired twice, whatever the database makes of row locks
+            models.UniqueConstraint(fields=['game', 'participant'], name='one_game_a_round'),
+        ]
 
     def __str__(self):
         return '{0} v {1} round {2}'.format(self.participant, self.opponent, self.game.round_no)

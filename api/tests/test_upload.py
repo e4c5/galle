@@ -122,3 +122,10 @@ class UploadTests(ApiTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn('some day soon', response.data['error'])
         self.assertEqual(self.counts(), before)
+
+        # the right shape is not enough, it has to be a day of the calendar
+        config = test_tsh.read(test_tsh.CONFIG_FILE).replace('"May 25, 2019"', '"2019-02-31"').encode()
+        response = self.upload(config=config)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('2019-02-31', response.data['error'])
+        self.assertEqual(self.counts(), before)

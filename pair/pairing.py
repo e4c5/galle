@@ -9,7 +9,7 @@ module turns those into RoundResult rows.
 import random
 from collections import Counter
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 
 from pair.models import BYE_SLUG, RoundResult, TournamentRound
@@ -191,7 +191,12 @@ def pair_round(tournament, round_no=None):
 
     pairs, bye = generate_pairs(entrants, rnd)
     check_pairs(entrants, pairs, bye)
-    create_results(tournament, rnd, pairs, bye)
+    try:
+        with transaction.atomic():
+            create_results(tournament, rnd, pairs, bye)
+    except IntegrityError:
+        # another request paired the round between the check above and now
+        raise PairingError('Round {0} has already been paired'.format(round_no))
     return round_results(tournament, round_no)
 
 

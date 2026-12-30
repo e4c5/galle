@@ -1,7 +1,7 @@
 '''
 Round robin pairing using the circle method (Berger tables).
 '''
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from pair.models import RoundResult, TournamentRound
 from pair.pairing import PairingError, build_entrants, check_pairs, create_results
@@ -62,7 +62,11 @@ class RoundRobin(object):
         entrants = build_entrants(self.tournament)
         pairs, bye = round_robin_pairs(entrants, round_no)
         check_pairs(entrants, pairs, bye)
-        return create_results(self.tournament, rnd, pairs, bye)
+        try:
+            with transaction.atomic():
+                return create_results(self.tournament, rnd, pairs, bye)
+        except IntegrityError:
+            raise PairingError('Round {0} has already been paired'.format(round_no))
 
     @transaction.atomic
     def pair_all(self):
