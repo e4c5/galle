@@ -127,6 +127,7 @@ export default function TournamentForm({ tournament, submitLabel, onSubmit, erro
       </div>
 
       {form.rounds.length > 0 && (
+        <div className="table-responsive">
         <table className="table table-sm align-middle">
           <thead>
             <tr>
@@ -189,6 +190,7 @@ export default function TournamentForm({ tournament, submitLabel, onSubmit, erro
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <button type="submit" className="btn btn-primary" disabled={busy}>

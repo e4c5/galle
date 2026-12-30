@@ -195,6 +195,7 @@ export default function Scoring() {
         {entered} of {games.length} games entered
       </p>
       {canEdit ? <QuickEntry games={games} onSave={save} /> : <LoginHint />}
+      <div className="table-responsive">
       <table className="table align-middle">
         <thead>
           <tr>
@@ -228,6 +229,7 @@ export default function Scoring() {
           ))}
         </tbody>
       </table>
+      </div>
     </>
   );
 }

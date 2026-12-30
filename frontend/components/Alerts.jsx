@@ -21,5 +21,9 @@ export function LoginHint() {
 }
 
 export function Loading() {
-  return <p className="text-body-secondary">Loading…</p>;
+  return (
+    <p className="text-body-secondary" role="status">
+      Loading…
+    </p>
+  );
 }

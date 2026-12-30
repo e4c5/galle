@@ -11,7 +11,7 @@ test('run a Swiss tournament from creation to the second round', async ({ page }
   // Register four known players through the search box.
   for (const name of SEEDED) {
     await page.getByLabel('Add player').fill(name.slice(0, 5));
-    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('option', { name: new RegExp(name) }).click();
     await expect(page.getByRole('row', { name: new RegExp(name) })).toBeVisible();
   }
   // And a brand new one, who becomes the lowest rated.

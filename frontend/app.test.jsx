@@ -310,7 +310,7 @@ describe('players', () => {
     renderApp('/tournament/galle-open/players');
     const box = await screen.findByLabelText('Add player');
     await user.type(box, 'smi');
-    await user.click(await screen.findByRole('button', { name: /Zoe Smith/ }));
+    await user.click(await screen.findByRole('option', { name: /Zoe Smith/ }));
     await waitFor(() =>
       expect(calls(fetch, 'POST')).toEqual([['/api/7/participant/', { player_id: 300 }]]),
     );
@@ -319,7 +319,10 @@ describe('players', () => {
 
     // Alice is already in: Enter picks the first match and reports the duplicate.
     await user.type(box, 'smi');
-    await screen.findByRole('button', { name: /Alice Smith/ });
+    const alice = await screen.findByRole('option', { name: /Alice Smith/ });
+    expect(box).toHaveAttribute('aria-expanded', 'true');
+    expect(box).toHaveAttribute('aria-activedescendant', alice.id);
+    expect(alice).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Already added')).toBeInTheDocument();
     expect(calls(fetch, 'POST')).toHaveLength(1);

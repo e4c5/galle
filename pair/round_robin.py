@@ -4,7 +4,7 @@ Round robin pairing using the circle method (Berger tables).
 from django.db import transaction
 
 from pair.models import RoundResult, TournamentRound
-from pair.pairing import build_entrants, check_pairs, create_results
+from pair.pairing import PairingError, build_entrants, check_pairs, create_results
 
 
 def schedule(num_players):
@@ -55,6 +55,8 @@ class RoundRobin(object):
     def pair_round(self, round_no):
         ''' Creates the results rows for one round and returns them '''
         rnd = self.tournament.rounds.get(round_no=round_no)
+        if RoundResult.objects.filter(game=rnd).exists():
+            raise PairingError('Round {0} has already been paired'.format(round_no))
         entrants = build_entrants(self.tournament)
         pairs, bye = round_robin_pairs(entrants, round_no)
         check_pairs(entrants, pairs, bye)

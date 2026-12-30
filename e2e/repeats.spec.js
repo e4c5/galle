@@ -22,7 +22,7 @@ test('Swiss with repeats lets the leader meet the best chaser again', async ({ p
   await createTournament(page, 'Repeat Swiss', 3, {}, { 3: 1 });
   for (const name of PLAYERS) {
     await page.getByLabel('Add player').fill(name.slice(0, 5));
-    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('option', { name: new RegExp(name) }).click();
     await expect(page.getByRole('row', { name: new RegExp(name) })).toBeVisible();
   }
 

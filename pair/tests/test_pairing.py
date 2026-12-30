@@ -394,6 +394,14 @@ class RoundRobinTournamentTests(PairingTestCase):
         for round_no in range(1, 6):
             self.assert_round_is_sound(tournament, round_no)
 
+    def test_round_cannot_be_paired_twice(self):
+        tournament = make_tournament(4, 3, system=TournamentRound.ROUND_ROBIN)
+        rr = round_robin.RoundRobin(tournament)
+        rr.pair_round(1)
+        with self.assertRaises(PairingError):
+            rr.pair_round(1)
+        self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), 4)
+
     def test_pair_one_round(self):
         tournament = make_tournament(4, 3, system=TournamentRound.ROUND_ROBIN)
         rows = round_robin.RoundRobin(tournament).pair_round(2)

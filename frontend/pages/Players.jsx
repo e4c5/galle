@@ -72,6 +72,11 @@ function AddPlayer({ onAdd }) {
         id="add-player"
         className="form-control"
         type="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={matches.length > 0}
+        aria-controls="add-player-matches"
+        aria-activedescendant={matches[active] ? `add-player-match-${matches[active].id}` : undefined}
         autoComplete="off"
         placeholder="Start typing a name"
         value={query}
@@ -79,20 +84,28 @@ function AddPlayer({ onAdd }) {
         onKeyDown={onKeyDown}
       />
       {matches.length > 0 && (
-        <ul className="list-group suggestions" aria-label="Matching players">
+        <ul
+          id="add-player-matches"
+          className="list-group suggestions"
+          role="listbox"
+          aria-label="Matching players"
+        >
           {matches.map((player, i) => (
-            <li key={player.id} className="list-group-item p-0">
-              <button
-                type="button"
-                className={`btn btn-link text-start text-decoration-none w-100${
-                  i === active ? ' suggestion-active' : ''
-                }`}
-                onClick={() => choose(player)}
-                onMouseEnter={() => setActive(i)}
-              >
-                {player.full_name}
-                <span className="text-body-secondary ms-2">{playerRating(player) ?? 'unrated'}</span>
-              </button>
+            <li
+              key={player.id}
+              id={`add-player-match-${player.id}`}
+              role="option"
+              aria-selected={i === active}
+              className={`list-group-item list-group-item-action${
+                i === active ? ' suggestion-active' : ''
+              }`}
+              // keep the focus in the input so the list stays open until the click lands
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(player)}
+              onMouseEnter={() => setActive(i)}
+            >
+              {player.full_name}
+              <span className="text-body-secondary ms-2">{playerRating(player) ?? 'unrated'}</span>
             </li>
           ))}
         </ul>
