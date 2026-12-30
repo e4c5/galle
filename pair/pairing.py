@@ -195,7 +195,10 @@ def pair_round(tournament, round_no=None):
         with transaction.atomic():
             create_results(tournament, rnd, pairs, bye)
     except IntegrityError:
-        # another request paired the round between the check above and now
+        # another request paired the round between the check above and now;
+        # anything else that went wrong is not ours to explain away
+        if not RoundResult.objects.filter(game_id=rnd.pk).count():
+            raise
         raise PairingError('Round {0} has already been paired'.format(round_no))
     return round_results(tournament, round_no)
 

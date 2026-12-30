@@ -68,6 +68,8 @@ class RoundRobin(object):
             with transaction.atomic():
                 return create_results(self.tournament, rnd, pairs, bye)
         except IntegrityError:
+            if not RoundResult.objects.filter(game_id=rnd.pk).count():
+                raise
             raise PairingError('Round {0} has already been paired'.format(round_no))
 
     @transaction.atomic
