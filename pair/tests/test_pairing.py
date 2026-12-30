@@ -413,11 +413,23 @@ class RoundRobinTournamentTests(PairingTestCase):
         with mock.patch.object(type(tournament), 'current_round', new=0), \
                 mock.patch('pair.pairing.RoundResult.objects.filter') as blind:
             blind.return_value.exists.return_value = False
-            blind.return_value.count.return_value = RoundResult.objects.count()
+            blind.return_value.count.return_value = 1  # but it does have results
             with self.assertRaises(PairingError) as raised:
                 pair_round(tournament, 1)
         self.assertIn('already been paired', str(raised.exception))
         self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), rows)
+
+    def test_other_database_errors_are_not_explained_away(self):
+        ''' Only a round that has results is reported as already paired '''
+        from unittest import mock
+        tournament = make_tournament(4, 3)
+        with mock.patch('pair.pairing.create_results', side_effect=IntegrityError('NOT NULL')):
+            with self.assertRaises(IntegrityError):
+                pair_round(tournament)
+        with mock.patch('pair.round_robin.create_results', side_effect=IntegrityError('NOT NULL')):
+            with self.assertRaises(IntegrityError):
+                round_robin.RoundRobin(tournament).pair_round(1)
+        self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), 0)
 
     def test_nobody_to_pair(self):
         tournament = make_tournament(0, 3, system=TournamentRound.ROUND_ROBIN)
