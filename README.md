@@ -38,8 +38,8 @@ Settings come from the environment:
 
 ### Database
 
-A site that people use runs on PostgreSQL: set `DATABASE_URL` and run
-`python manage.py migrate`. Without it a sqlite file is used, which needs no
+A site that people use runs on PostgreSQL, version 18 being the one it is
+developed and tested on: set `DATABASE_URL` and run `python manage.py migrate`. Without it a sqlite file is used, which needs no
 setup and is fine for development.
 
 For [Neon](https://neon.tech), copy the connection string of the project.
