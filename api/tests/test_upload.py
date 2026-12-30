@@ -108,7 +108,15 @@ class UploadTests(ApiTestCase):
 
         twice = self.upload(config=config, data=config)
         self.assertEqual(twice.status_code, 400)
-        self.assertIn('does not contain any players', twice.data['error'])
+        self.assertIn('is not a player', twice.data['error'])
+        self.assertEqual(self.counts(), before)
+
+        # one bad line must not shift the numbering of everybody after it
+        lines = data.decode().splitlines()
+        lines[2] = 'this is not a player; 1 2 3'
+        damaged = self.upload(data='\n'.join(lines).encode())
+        self.assertEqual(damaged.status_code, 400)
+        self.assertIn('Line 3', damaged.data['error'])
         self.assertEqual(self.counts(), before)
 
         # a second division of TSH is b.t, c.t ...: any name will do

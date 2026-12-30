@@ -418,6 +418,13 @@ class RoundRobinTournamentTests(PairingTestCase):
         self.assertIn('already been paired', str(raised.exception))
         self.assertEqual(RoundResult.objects.filter(tournament=tournament).count(), rows)
 
+    def test_nobody_to_pair(self):
+        tournament = make_tournament(0, 3, system=TournamentRound.ROUND_ROBIN)
+        with self.assertRaises(PairingError):
+            round_robin.RoundRobin(tournament).pair_round(1)
+        with self.assertRaises(PairingError):
+            round_robin.round_robin_pairs([], 1)
+
     def test_round_cannot_be_paired_twice(self):
         tournament = make_tournament(4, 3, system=TournamentRound.ROUND_ROBIN)
         rr = round_robin.RoundRobin(tournament)

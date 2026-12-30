@@ -33,6 +33,8 @@ def round_robin_pairs(entrants, round_no):
     are more rounds than the table has, it starts over (double round robin).
     '''
     players = sorted(entrants, key=lambda e: (e.seed, e.id))
+    if len(players) < 2:
+        raise PairingError('At least two active players are needed to pair a round')
     table = schedule(len(players))
     pairs = []
     bye = None

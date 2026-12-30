@@ -49,6 +49,23 @@ class PlayerApiTests(ApiTestCase):
         self.assertEqual(response.data['country'], 'IN')
         self.assertEqual(self.client.delete(url).status_code, 405)
 
+    def test_rename(self):
+        created = self.client.post('/api/player/', self.player, 'json').data
+        other = self.client.post('/api/player/', {'full_name': 'Some One Else'}, 'json').data
+        url = '/api/player/{0}/'.format(created['id'])
+
+        # not to the name of somebody else, nor to the bye
+        for name in ('Some One Else', 'some  one else', 'Bye'):
+            response = self.client.patch(url, {'full_name': name}, 'json')
+            self.assertEqual(response.status_code, 400, name)
+        self.assertEqual(Player.objects.get(pk=created['id']).full_name, self.player['full_name'])
+
+        # a new name brings its slug along
+        response = self.client.patch(url, {'full_name': 'Hayati Rasool'}, 'json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['slug'], 'hayati-rasool')
+        self.assertEqual(Player.objects.get(pk=other['id']).slug, 'some-one-else')
+
     def test_list_leaves_out_the_bye(self):
         Player.get_bye()
         self.create_players(3)
@@ -173,6 +190,13 @@ class ParticipantApiTests(ApiTestCase):
         url = '{0}{1}/'.format(self.url, participants[0]['id'])
         self.assertEqual(self.client.delete(url).status_code, 204)
         self.assertEqual([p['position'] for p in self.client.get(self.url).data], [1, 2])
+
+        # the next one in does not get a seed that is already taken
+        extra = Player.objects.create(full_name='Late Comer', national_rating=900)
+        self.register(self.tournament, [extra])
+        seeds = [p['seed'] for p in self.client.get(self.url).data]
+        self.assertEqual(len(set(seeds)), len(seeds), seeds)
+        self.client.delete('{0}{1}/'.format(self.url, self.client.get(self.url).data[-1]['id']))
 
         self.client.post('/api/{0}/pair/'.format(self.tournament['id']), {}, 'json')
         url = '{0}{1}/'.format(self.url, participants[1]['id'])

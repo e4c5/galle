@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -150,7 +151,9 @@ class ParticipantViewSet(TournamentChildMixin, viewsets.ModelViewSet):
                 participant = Participant.objects.create(
                     player=player, tournament=tournament, old_rating=player.national_rating,
                     games=0, wins=0, offed=0, spread=0, position=0,
-                    seed=self.get_queryset().count() + 1)
+                    # after the highest one: a count would hand out a seed again
+                    # once somebody has been removed
+                    seed=(tournament.participants.aggregate(Max('seed'))['seed__max'] or 0) + 1)
         except IntegrityError:
             raise ValidationError({'player_id': "The player is already registered"})
 

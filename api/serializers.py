@@ -20,9 +20,12 @@ class PlayerSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         slug = attrs.get('slug')
         if not slug:
-            if self.instance is not None:
+            renamed = (self.instance is not None and 'full_name' in attrs
+                       and attrs['full_name'] != self.instance.full_name)
+            if self.instance is not None and not renamed:
                 attrs.pop('slug', None)
                 return attrs
+            # a new name brings a new slug: that is what players are found by
             slug = slugify(attrs.get('full_name', ''))
             if not slug:
                 raise serializers.ValidationError({'full_name': 'A proper name is required'})

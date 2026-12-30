@@ -53,10 +53,18 @@ class ParseTests(TestCase):
         self.assertFalse(amanda['off'])
 
     def test_junk_is_ignored(self):
-        players = tsh_to_json.tsh_to_json_data(['', '   ', '# a comment', 'no semicolons 1200 1 2',
+        players = tsh_to_json.tsh_to_json_data(['', '   ', '# a comment', 'Just Entered 1200',
                                                 'Solo Player 1200 ; ;'])
-        self.assertEqual([p['name'] for p in players], ['bye', 'Solo Player'])
-        self.assertEqual(players[1]['opponents'], [])
+        self.assertEqual([p['name'] for p in players], ['bye', 'Just Entered', 'Solo Player'])
+        self.assertEqual(players[1]['scores'], [])
+        self.assertEqual(players[2]['opponents'], [])
+
+    def test_line_that_is_not_a_player_is_refused(self):
+        ''' Leaving it out would renumber every player after it '''
+        for junk in ('no rating here', 'Name 1200 x y ; 400 300', '; 400 300'):
+            with self.assertRaises(tsh_to_json.TSHImportError) as raised:
+                tsh_to_json.tsh_to_json_data(['Solo Player 1200 ; ;', junk])
+            self.assertIn('Line 2', str(raised.exception))
 
     def test_round_trip(self):
         players = tsh_to_json.tsh_to_json(AT_FILE)

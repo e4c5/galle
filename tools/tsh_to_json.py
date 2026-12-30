@@ -52,20 +52,24 @@ def tsh_to_json_data(f):
     '''
     players = [{'name': 'bye'}]
 
-    for line in f:
+    for line_no, line in enumerate(f, start=1):
         line = line.strip()
-        if ';' not in line:
+        if not line or line.startswith('#'):
             continue
 
         data = line.split(';')
         match = PLAYER_RE.match(data[0].strip())
         if not match:
-            continue
+            # opponents are numbered by their place in the file, so a line
+            # that is left out would silently shift everybody after it
+            raise TSHImportError('Line {0} of the data file is not a player: "{1}"'.format(
+                line_no, line[:60]))
 
         name = match.group('name').strip()
         rating = match.group('rating')
         opponents = match.group('opponents').split()
-        scores = data[1].split()
+        # a player who has been entered but not saved by TSH yet has no semicolons
+        scores = data[1].split() if len(data) > 1 else []
         newr = None
         p12 = None
         rank = None
