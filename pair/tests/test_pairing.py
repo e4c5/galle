@@ -413,6 +413,7 @@ class RoundRobinTournamentTests(PairingTestCase):
         with mock.patch.object(type(tournament), 'current_round', new=0), \
                 mock.patch('pair.pairing.RoundResult.objects.filter') as blind:
             blind.return_value.exists.return_value = False
+            blind.return_value.count.return_value = RoundResult.objects.count()
             with self.assertRaises(PairingError) as raised:
                 pair_round(tournament, 1)
         self.assertIn('already been paired', str(raised.exception))
