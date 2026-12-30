@@ -1,17 +1,14 @@
-{% extends 'base.html' %}
-{% block body %}
-<div class='container-fluid'>
-    <div id='root' ></div>
-</div> 
-{% endblock %} 
-{% block js %}
-  <script src="/static/js/autocomplete.js"></script>
-  <script src="/static/js/context.js"></script>
-  <script src="/static/js/players.js"></script>
-  <script src="/static/js/pairing.js"></script>
-  <script src="/static/js/settings.js"></script>
-  <script src="/static/js/standings.js"></script>
-  <script src="/static/js/main.js"></script>
-  <script src="/static/js/start.js"></script>
-
-{% endblock %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Galle: web based Scrabble tournament pairing system.">
+    <title>Galle</title>
+    <link rel="stylesheet" href="/static/dist/app.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/static/dist/app.js"></script>
+  </body>
+</html>
