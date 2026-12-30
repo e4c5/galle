@@ -113,6 +113,15 @@ class SettingsTests(SimpleTestCase):
         for url in ('mysql://a:b@host/galle', 'postgresql://a:b@host', 'nonsense'):
             self.assertIn('DATABASE_URL must look like', self.database_with(DATABASE_URL=url), url)
 
+    def test_database_numbers_that_are_not_numbers(self):
+        url = 'postgresql://a:b@host/galle'
+        for env in ({'DATABASE_URL': 'postgresql://a:b@host:abc/galle'},
+                    {'DATABASE_URL': url, 'GALLE_DB_CONN_MAX_AGE': 'forever'}):
+            error = self.database_with(**env)
+            self.assertIn('ImproperlyConfigured', error, env)
+            self.assertIn('have to be numbers', error, env)
+        self.assertEqual(self.database_with(DATABASE_URL=url, GALLE_DB_CONN_MAX_AGE='0')['CONN_MAX_AGE'], 0)
+
     def test_production_needs_a_secret_key(self):
         result = self.settings_with(GALLE_DEBUG='false')
         self.assertNotEqual(result.returncode, 0)

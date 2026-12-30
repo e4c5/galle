@@ -118,18 +118,24 @@ def postgres_from_url(url):
         raise ImproperlyConfigured(
             'DATABASE_URL must look like postgresql://user:password@host/name')
     host = parts.hostname or ''
+    try:
+        port = str(parts.port or '')
+        max_age = int(os.environ.get('GALLE_DB_CONN_MAX_AGE') or 60)
+    except ValueError:
+        raise ImproperlyConfigured(
+            'The port of DATABASE_URL and GALLE_DB_CONN_MAX_AGE have to be numbers')
     return {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': unquote(parts.path.lstrip('/')),
         'USER': unquote(parts.username or ''),
         'PASSWORD': unquote(parts.password or ''),
         'HOST': host,
-        'PORT': str(parts.port or ''),
+        'PORT': port,
         # sslmode, channel_binding and the like are passed on to the driver
         'OPTIONS': dict(parse_qsl(parts.query)),
         # a serverless database is slow to connect to, so keep connections for
         # a while, but check them: it also drops them when it goes to sleep
-        'CONN_MAX_AGE': int(os.environ.get('GALLE_DB_CONN_MAX_AGE') or 60),
+        'CONN_MAX_AGE': max_age,
         'CONN_HEALTH_CHECKS': True,
         # a pooled endpoint (PgBouncer, "-pooler" at Neon) hands every
         # transaction a different connection, which server side cursors
