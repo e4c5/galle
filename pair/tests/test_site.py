@@ -43,7 +43,8 @@ class SettingsTests(SimpleTestCase):
         ''' Loads the settings in a fresh interpreter with the given environment '''
         code = ('import json; from pair import settings as s; '
                 'print(json.dumps([s.DEBUG, s.SECRET_KEY, s.ALLOWED_HOSTS, str(s.DATABASES["default"]["NAME"])]))')
-        environ = {k: v for k, v in os.environ.items() if not k.startswith('GALLE_')}
+        environ = {k: v for k, v in os.environ.items()
+                   if not k.startswith('GALLE_') and k != 'DATABASE_URL'}
         environ.update(env)
         return subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR, env=environ,
                               capture_output=True, text=True)
@@ -76,6 +77,41 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(key, 's3cret')
         self.assertEqual(hosts, ['example.com', 'www.example.com'])
         self.assertEqual(db, '/tmp/elsewhere.sqlite3')
+
+    def database_with(self, **env):
+        import json
+        code = 'import json; from pair import settings as s; print(json.dumps(s.DATABASES["default"]))'
+        environ = {k: v for k, v in os.environ.items()
+                   if not k.startswith('GALLE_') and k != 'DATABASE_URL'}
+        environ.update(env, GALLE_SECRET_KEY='s3cret')
+        result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR, env=environ,
+                                capture_output=True, text=True)
+        return json.loads(result.stdout) if result.returncode == 0 else result.stderr
+
+    def test_database_url(self):
+        db = self.database_with(
+            DATABASE_URL='postgresql://ann:p%40ss%2Fword@db.example.com:6543/galle?sslmode=require')
+        self.assertEqual(db['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual((db['NAME'], db['USER'], db['PASSWORD']), ('galle', 'ann', 'p@ss/word'))
+        self.assertEqual((db['HOST'], db['PORT']), ('db.example.com', '6543'))
+        self.assertEqual(db['OPTIONS'], {'sslmode': 'require'})
+        self.assertFalse(db['DISABLE_SERVER_SIDE_CURSORS'])
+        self.assertTrue(db['CONN_HEALTH_CHECKS'])
+
+    def test_pooled_database_url(self):
+        ''' Server side cursors do not work through a transaction pooler '''
+        url = 'postgres://ann:pw@ep-cool-name-123456-pooler.eu-central-1.aws.neon.tech/galle'
+        db = self.database_with(DATABASE_URL=url + '?sslmode=require&channel_binding=require')
+        self.assertTrue(db['DISABLE_SERVER_SIDE_CURSORS'])
+        self.assertEqual(db['OPTIONS'], {'sslmode': 'require', 'channel_binding': 'require'})
+        self.assertEqual(db['PORT'], '')
+        self.assertFalse(self.database_with(DATABASE_URL=url, GALLE_DB_POOLED='0')['DISABLE_SERVER_SIDE_CURSORS'])
+        other = self.database_with(DATABASE_URL='postgresql://a:b@bouncer/galle', GALLE_DB_POOLED='1')
+        self.assertTrue(other['DISABLE_SERVER_SIDE_CURSORS'])
+
+    def test_database_url_that_is_not_postgres(self):
+        for url in ('mysql://a:b@host/galle', 'postgresql://a:b@host', 'nonsense'):
+            self.assertIn('DATABASE_URL must look like', self.database_with(DATABASE_URL=url), url)
 
     def test_production_needs_a_secret_key(self):
         result = self.settings_with(GALLE_DEBUG='false')

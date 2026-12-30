@@ -30,8 +30,34 @@ Settings come from the environment:
 | `GALLE_DEBUG` | `1` or `0`; set it to `1` for development | `0` |
 | `GALLE_SECRET_KEY` | the Django secret key, required when debug is off | a development key when debug is on |
 | `GALLE_ALLOWED_HOSTS` | comma separated host names | local addresses |
-| `GALLE_DB_PATH` | the sqlite database file | `db.sqlite3` |
+| `DATABASE_URL` | the PostgreSQL database, `postgresql://user:password@host/name?sslmode=require` | none: sqlite is used |
+| `GALLE_DB_PATH` | the sqlite database file, when there is no `DATABASE_URL` | `db.sqlite3` |
+| `GALLE_DB_POOLED` | `1` when `DATABASE_URL` points at a connection pooler | `1` for a Neon `-pooler` host, otherwise `0` |
+| `GALLE_DB_CONN_MAX_AGE` | seconds a PostgreSQL connection is kept open | `60` |
 | `GALLE_CSRF_TRUSTED_ORIGINS` | comma separated origins, when behind a proxy | none |
+
+### Database
+
+A site that people use runs on PostgreSQL: set `DATABASE_URL` and run
+`python manage.py migrate`. Without it a sqlite file is used, which needs no
+setup and is fine for development.
+
+For [Neon](https://neon.tech), copy the connection string of the project.
+Either of its two forms works: the pooled one (the host name has `-pooler` in
+it) is the one to use for a site that starts many short lived processes, such
+as Cloud Run. The password is part of the string, so keep it in the secret
+store of the host and out of the repository.
+
+To move the data of a sqlite database to PostgreSQL:
+
+     python manage.py dumpdata --natural-foreign -e contenttypes -e auth.permission \
+         -e sessions -e admin.logentry -o data.json
+     export DATABASE_URL=postgresql://...
+     python manage.py migrate
+     python manage.py loaddata data.json
+
+Run the first command before `DATABASE_URL` is set, so that it reads the
+sqlite file.
 
 ### Swiss with repeats
 
@@ -46,6 +72,10 @@ happens when the round cannot be paired otherwise.
 ### Tests
 
      python manage.py test
+
+The tests use the database the settings point at, so with `DATABASE_URL` set
+they run on PostgreSQL (in a `test_` database that is created and dropped; the
+role needs the right to create databases).
 
 `pair/tests/test_simulation.py` plays a whole tournament through the API: 50
 players, 12 rounds of Swiss, 8 of Swiss with one repeat and 4 of king of the
@@ -100,3 +130,7 @@ it before running Django:
 This builds the bundle, starts Django on a throwaway database (port 8765, via
 `e2e/serve.sh`) and drives the app in Chromium with Playwright: logging in,
 creating and running a tournament, TSH import and anonymous access.
+
+The throwaway database is a sqlite file. To run the suite on PostgreSQL, point
+`GALLE_E2E_DATABASE_URL` at a database set aside for it: everything in that
+database is deleted at the start of each run.
